@@ -7,7 +7,9 @@ authors = [
     { name = "David Delaunay", email = "david.delaunay43@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "colorama>=0.4.6",
+]
 
 [project.scripts]
 ouranos = "ouranos.main:main"
