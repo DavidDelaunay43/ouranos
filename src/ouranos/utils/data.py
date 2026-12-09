@@ -1,3 +1,4 @@
+import contextlib
 from datetime import datetime, timezone
 from pathlib import Path
 import platform
@@ -21,8 +22,14 @@ def create_table_sql_cmd(table_name: str, config: dict):
     )
 
 
+@ contextlib.contextmanager
 def connection(db_path: str):
-    return sqlite3.connect(db_path, detect_types=sqlite3.PARSE_DECLTYPES)
+    c = sqlite3.connect(str(db_path), detect_types=sqlite3.PARSE_DECLTYPES)
+    try:
+        with c:
+            yield c
+    finally:
+        c.close()
 
 
 def init_db(db_path: Path):
@@ -36,9 +43,7 @@ def init_db(db_path: Path):
     sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
     sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
 
-    connection_ = connection(db_path)
-
-    with connection_:
+    with connection(config.DB_PATH) as connection_:
         cursor = connection_.cursor()
         for table, config_ in config.TABLES.items():
             cursor.execute(
@@ -52,5 +57,3 @@ def init_db(db_path: Path):
             )
 
         connection_.commit()
-
-    return connection_
