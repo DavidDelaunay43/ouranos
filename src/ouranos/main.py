@@ -1,9 +1,14 @@
-from .utils import data, config
+from .utils import (
+    cli,
+    config,
+    coordinator,
+    data,
+)
 
 
 def main():
 
-    print("Ouranos starts...")
-
-    connection_ = data.init_db(config.DB_PATH)
-    print(connection_, type(connection_))
+    coordinator_ = coordinator.Coordinator(
+        data.init_db(config.DB_PATH)
+    )
+    cli.OuranosShell(coordinator_).cmdloop()
