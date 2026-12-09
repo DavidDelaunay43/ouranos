@@ -8,7 +8,10 @@ from .utils import (
 
 def main():
 
+    data.init_db(db_path=config.DB_PATH)
+
     coordinator_ = coordinator.Coordinator(
-        data.init_db(config.DB_PATH)
+        db_path=config.DB_PATH
     )
+
     cli.OuranosShell(coordinator_).cmdloop()
