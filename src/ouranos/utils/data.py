@@ -31,7 +31,7 @@ def init_db(db_path: Path):
     sqlite3.register_converter("UUID", lambda b: uuid.UUID(bytes=b))
 
     sqlite3.register_adapter(worker.Status, lambda e: e.value)
-    sqlite3.register_converter("VARCHAR", lambda vc: worker.Status(int(vc)))
+    sqlite3.register_converter("VARCHAR", lambda vc: worker.Status(vc.decode("utf-8")))
 
     sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
     sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
