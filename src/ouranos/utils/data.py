@@ -19,6 +19,7 @@ sqlite3.register_converter("WORKER_STATUS", lambda vc: worker.Status(vc.decode("
 sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
 sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
 
+
 def create_table_sql_cmd(table_name: str, config: dict):
 
     columns = [
@@ -61,5 +62,5 @@ def register_workers(db_path: str, worker_names: list[str]):
                     f"INSERT OR IGNORE INTO workers ({", ".join(config.TABLES['workers'])}) "
                     "VALUES (?, ?, ?, ?, ?, ?)"
                 ),
-                (uuid.uuid4(), w_name, platform.node(), worker.Status.IDLE, None, datetime.now(timezone.utc))
+                (uuid.uuid4(), w_name, platform.node(), worker.Status.OFFLINE, None, datetime.now(timezone.utc))
             )
