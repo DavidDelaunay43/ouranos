@@ -1,9 +1,13 @@
-from . import data, worker
+from pathlib import Path
+
+from . import data, config, worker
+
+_WORKER_COLUMNS = list(config.TABLES["workers"])
 
 
 class Coordinator(object):
 
-    def __init__(self, db_path: str):
+    def __init__(self, db_path: Path):
 
         self._db_path = db_path
 
@@ -11,12 +15,13 @@ class Coordinator(object):
 
         with data.connection(self._db_path) as c:
             cursor = c.cursor()
-            cursor.execute("SELECT * FROM workers")
+            cursor.execute(f"SELECT {', '.join(_WORKER_COLUMNS)} FROM workers")
             result = cursor.fetchall()
 
         return [
-            worker.Worker(*data)
-            for data in result
+            # worker.Worker(*worker_data)
+            worker.Worker(**dict(zip(_WORKER_COLUMNS, row)))
+            for row in result
         ]
 
     # def jobs(self):
