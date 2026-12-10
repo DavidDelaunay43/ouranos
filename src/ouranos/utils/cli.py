@@ -1,8 +1,10 @@
 import cmd
+from dataclasses import fields
 import readline
-import shlex
 
 from colorama import Fore, Style, init
+
+from . import worker
 
 __all__ = [
     "OuranosShell"
@@ -24,30 +26,47 @@ def _color(text: str) -> str:
     )
 
 
+def _cell(value):
+    return "-" if value is None else str(value)
+
+
+def _table(headers: list[str], rows: list[list[str]]) -> str:
+    headers = [h.upper() for h in headers]
+    widths = [max([len(h), *(len(r[i]) for r in rows)]) for i, h in enumerate(headers)]
+
+    def line(cells):
+        return "  ".join(f"{c:<{w}}" for c, w in zip(cells, widths)).rstrip()
+
+    sep = "  ".join("-" * w for w in widths)
+    return "\n".join([line(headers), sep, *map(line, rows)]) + "\n"
+
+
 class OuranosShell(cmd.Cmd):
 
     intro  = "Welcome to Ouranos"
     prompt = _color("(ouranos)")
 
-    def __init__(self, c):
-        super().__init__()
+    def __init__(self, c, stdout=None):
+        super().__init__(stdout=stdout)
 
         self._c = c
 
     def do_ls(self, arg: str):
 
         if arg == "workers":
-            for w in self._c.workers():
-                self.stdout.write(
-                    f"{w.name:<10}"
-                    f"{w.hostname:<10}"
-                    f"{w.status.value:<10}"
-                    # f"{w.current_job_id:<10}"
-                    f"{w.started_at:<10}"
-                    "\n"
-                )
+            headers = [f.name for f in fields(worker.Worker)]
+            rows = [
+                [str(w.id), w.name, w.hostname, w.status.value,
+                _cell(w.current_job_id), f"{w.started_at:%Y-%m-%d %H:%M}"]
+                for w in self._c.workers()
+            ]
+            self.stdout.write(_table(headers, rows))
+        
         elif arg == "jobs":
             self.stdout.write("Not implemented yet.\n")
+
+        else:
+            self.stdout.write("usage: ls workers|jobs\n")
 
     def do_exit(self, *args):
         return True
