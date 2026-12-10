@@ -9,6 +9,16 @@ import sqlite3
 from . import config, worker
 
 
+# Configure sqlite3
+sqlite3.register_adapter(uuid.UUID, lambda u: u.bytes)
+sqlite3.register_converter("UUID", lambda b: uuid.UUID(bytes=b))
+
+sqlite3.register_adapter(worker.Status, lambda e: e.value)
+sqlite3.register_converter("WORKER_STATUS", lambda vc: worker.Status(vc.decode("utf-8")))
+
+sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
+sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
+
 def create_table_sql_cmd(table_name: str, config: dict):
 
     columns = [
@@ -33,15 +43,6 @@ def connection(db_path: str):
 
 
 def init_db(db_path: Path):
-
-    sqlite3.register_adapter(uuid.UUID, lambda u: u.bytes)
-    sqlite3.register_converter("UUID", lambda b: uuid.UUID(bytes=b))
-
-    sqlite3.register_adapter(worker.Status, lambda e: e.value)
-    sqlite3.register_converter("VARCHAR", lambda vc: worker.Status(vc.decode("utf-8")))
-
-    sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
-    sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
 
     with connection(db_path) as connection_:
         cursor = connection_.cursor()
