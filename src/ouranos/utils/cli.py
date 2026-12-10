@@ -1,27 +1,33 @@
 import cmd
+import readline
 import shlex
 
 from colorama import Fore, Style, init
 
+__all__ = [
+    "OuranosShell"
+]
+
 init()
 
 
-def ansi_readline(code):
-    return f"\001{code}\002"
+def _ansi_readline(code: str) -> str:
+    end = "\001" if readline.backend == "editline" else "\002"
+    return f"\001{code}{end}"
 
 
-def color(text: str):
+def _color(text: str) -> str:
     return (
-        f"{ansi_readline(Fore.CYAN + Style.BRIGHT)}"
-        f"{text.strip()} "
-        f"{ansi_readline(Style.RESET_ALL)}"
+        f"{_ansi_readline(Fore.CYAN + Style.BRIGHT)}"
+        f"{text.strip()}"
+        f"{_ansi_readline(Style.RESET_ALL)} "
     )
 
 
 class OuranosShell(cmd.Cmd):
 
     intro  = "Welcome to Ouranos"
-    prompt = "(ouranos) "
+    prompt = _color("(ouranos)")
 
     def __init__(self, c):
         super().__init__()
@@ -41,7 +47,7 @@ class OuranosShell(cmd.Cmd):
                     "\n"
                 )
         elif arg == "jobs":
-            self.stdout.write("Not implemented yet.")
+            self.stdout.write("Not implemented yet.\n")
 
     def do_exit(self, *args):
         return True
