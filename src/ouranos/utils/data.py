@@ -56,5 +56,3 @@ def init_db(db_path: Path):
                 "INSERT INTO workers (id, name, hostname, status, current_job_id, started_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (uuid.uuid4(), worker_name, platform.node(), worker.Status.IDLE, None, datetime.now(timezone.utc))
             )
-
-        connection_.commit()
