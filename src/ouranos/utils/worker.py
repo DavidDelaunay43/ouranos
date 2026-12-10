@@ -21,3 +21,4 @@ class Worker:
     status: Status
     current_job_id: uuid.UUID | None
     started_at: datetime
+    last_heartbeat: datetime
