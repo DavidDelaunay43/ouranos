@@ -43,7 +43,7 @@ def init_db(db_path: Path):
     sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
     sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
 
-    with connection(config.DB_PATH) as connection_:
+    with connection(db_path) as connection_:
         cursor = connection_.cursor()
         for table, config_ in config.TABLES.items():
             cursor.execute(
