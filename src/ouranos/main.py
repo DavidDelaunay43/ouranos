@@ -9,6 +9,9 @@ from .utils import (
 def main():
 
     data.init_db(db_path=config.DB_PATH)
+    data.register_workers(
+        db_path=config.DB_PATH, worker_names=config.WORKERS
+    )
 
     coordinator_ = coordinator.Coordinator(
         db_path=config.DB_PATH

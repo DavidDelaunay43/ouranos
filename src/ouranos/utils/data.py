@@ -51,8 +51,15 @@ def init_db(db_path: Path):
                 create_table_sql_cmd(table, config_)
             )
 
-        for worker_name in config.WORKERS:
+def register_workers(db_path: str, worker_names: list[str]):
+
+    with connection(db_path) as connection_:
+        cursor = connection_.cursor()
+        for w_name in worker_names:
             cursor.execute(
-                "INSERT INTO workers (id, name, hostname, status, current_job_id, started_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (uuid.uuid4(), worker_name, platform.node(), worker.Status.IDLE, None, datetime.now(timezone.utc))
+                (
+                    f"INSERT OR IGNORE INTO workers ({", ".join(config.TABLES['workers'])}) "
+                    "VALUES (?, ?, ?, ?, ?, ?)"
+                ),
+                (uuid.uuid4(), w_name, platform.node(), worker.Status.IDLE, None, datetime.now(timezone.utc))
             )

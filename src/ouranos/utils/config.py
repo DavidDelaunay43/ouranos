@@ -6,12 +6,11 @@ DB_PATH = Path(__file__).parents[3].joinpath("workspace", "ouranos.db")
 TABLES = {
     "workers": {
         "id":             "UUID",
-        "name":           "CHAR",
+        "name":           "CHAR UNIQUE",
         "hostname":       "CHAR",
         "status":         "WORKER_STATUS",
         "current_job_id": "UUID",
         "started_at":     "TIMESTAMP",
-        "last_heartbeat": "TIMESTAMP",
     },
     "jobs": {
         "id":                  "UUID",
