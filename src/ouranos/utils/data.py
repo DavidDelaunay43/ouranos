@@ -52,8 +52,8 @@ def init_db(db_path: Path):
 
         for worker_name in config.WORKERS:
             cursor.execute(
-                "INSERT INTO workers (id, name, hostname, status, started_at) VALUES (?, ?, ?, ?, ?)",
-                (uuid.uuid4(), worker_name, platform.node(), worker.Status.IDLE, datetime.now(timezone.utc))
+                "INSERT INTO workers (id, name, hostname, status, current_job_id, started_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (uuid.uuid4(), worker_name, platform.node(), worker.Status.IDLE, None, datetime.now(timezone.utc))
             )
 
         connection_.commit()
