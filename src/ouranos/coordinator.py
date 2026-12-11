@@ -12,6 +12,8 @@ class Coordinator(object):
 
         self._db_path = db_path
 
+        self.register_workers()
+
     def workers(self):
 
         with data.connection(self._db_path) as c:
@@ -34,3 +36,7 @@ class Coordinator(object):
     #         result = cursor.fetchall()
         
     #     return result
+
+    def register_workers(self):
+
+        data.register_workers(self._db_path, config.WORKERS)
