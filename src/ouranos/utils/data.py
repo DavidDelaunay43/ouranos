@@ -53,7 +53,7 @@ def init_db(db_path: Path):
                 create_table_sql_cmd(table, config_)
             )
 
-def register_workers(db_path: str, worker_names: list[str]):
+def register_workers(db_path: Path, worker_names: list[str]):
 
     with connection(db_path) as connection_:
         cursor = connection_.cursor()
@@ -65,3 +65,13 @@ def register_workers(db_path: str, worker_names: list[str]):
                 ),
                 (uuid.uuid4(), w_name, platform.node(), worker.Status.OFFLINE, None, datetime.now(timezone.utc))
             )
+
+
+def update(db_path, table, set_name, set_value, where_name, where_value):
+
+    with connection(db_path) as connection_:
+        cursor = connection_.cursor()
+        cursor.execute(
+            f"UPDATE {table} SET {set_name} = ? WHERE {where_name} = ?",
+            (set_value, where_value)
+        )

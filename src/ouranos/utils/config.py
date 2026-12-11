@@ -31,4 +31,4 @@ TABLES = {
     }
 }
 
-WORKERS = ["Greu"]
+WORKERS = ["Greu", "Dreu"]

@@ -46,10 +46,16 @@ class OuranosShell(cmd.Cmd):
     intro  = "Welcome to Ouranos"
     prompt = _color("(ouranos)")
 
-    def __init__(self, c, stdout=None):
+    def __init__(self, coordinator, stdout=None):
         super().__init__(stdout=stdout)
 
-        self._c = c
+        self._coordinator = coordinator
+
+    def parseline(self, line):
+        cmd, arg, line = super().parseline(line)
+        if cmd:
+            cmd = cmd.replace("-", "_")
+        return cmd, arg, line
 
     def do_ls(self, arg: str):
 
@@ -58,7 +64,7 @@ class OuranosShell(cmd.Cmd):
             rows = [
                 [str(w.id), w.name, w.hostname, w.status.value,
                 _cell(w.current_job_id), f"{w.started_at:%Y-%m-%d %H:%M}"]
-                for w in self._c.workers()
+                for w in self._coordinator.workers()
             ]
             self.stdout.write(_table(headers, rows))
         
@@ -67,6 +73,11 @@ class OuranosShell(cmd.Cmd):
 
         else:
             self.stdout.write("usage: ls workers|jobs\n")
+
+    def do_launch(self, arg: str):
+
+        if arg == "workers":
+            self._coordinator.launch_workers()
 
     def do_exit(self, *args):
         return True
