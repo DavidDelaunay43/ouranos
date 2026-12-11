@@ -6,7 +6,8 @@ import uuid
 
 import sqlite3
 
-from . import config, worker
+from . import config
+from .. import worker
 
 
 # Configure sqlite3

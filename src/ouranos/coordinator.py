@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from . import data, config, worker
+from .utils import data, config
+from . import worker
 
 _WORKER_COLUMNS = list(config.TABLES["workers"])
 

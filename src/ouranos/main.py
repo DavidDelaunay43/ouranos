@@ -1,9 +1,5 @@
-from .utils import (
-    cli,
-    config,
-    coordinator,
-    data,
-)
+from .utils import config, data
+from . import cli, coordinator
 
 
 def main():
