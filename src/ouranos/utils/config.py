@@ -1,7 +1,10 @@
 from pathlib import Path
 
+WORKSPACE_PATH = DB_PATH = Path(__file__).parents[3].joinpath("workspace")
+if not WORKSPACE_PATH.exists():
+    WORKSPACE_PATH.mkdir()
 
-DB_PATH = Path(__file__).parents[3].joinpath("workspace", "ouranos.db")
+DB_PATH = WORKSPACE_PATH.joinpath("ouranos.db")
 
 TABLES = {
     "workers": {
