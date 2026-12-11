@@ -17,6 +17,11 @@ def _send_data_to_process(process: subprocess.Popen, data: dict):
 
 class Coordinator(object):
 
+    _STATUS_MAPPING = {
+        "worker_ready":   worker.Status.IDLE,
+        "worker_stopped": worker.Status.OFFLINE
+    }
+
     def __init__(self, db_path: Path, launch_workers: bool = False):
 
         self._db_path = db_path
@@ -84,20 +89,8 @@ class Coordinator(object):
 
         for line in process.stdout:
             message = json.loads(line)
-
-            if message.get("type") == "worker_ready":
-                data.update(
-                    self._db_path, "workers",
-                    set_name = "status",
-                    set_value = worker.Status.IDLE,
-                    where_name = "name",
-                    where_value = worker_name
-                )
-            elif message.get("type") == "worker_stopped":
-                data.update(
-                    self._db_path, "workers",
-                    set_name = "status",
-                    set_value = worker.Status.OFFLINE,
-                    where_name = "name",
-                    where_value = worker_name
+            worker_info = message.get("type")
+            if worker_info in self._STATUS_MAPPING:
+                data.update_worker_status(
+                    worker_name, self._STATUS_MAPPING[worker_info]
                 )

@@ -67,7 +67,19 @@ def register_workers(db_path: Path, worker_names: list[str]):
             )
 
 
-def update(db_path, table, set_name, set_value, where_name, where_value):
+def update_worker_status(worker_name: str, status: worker.Status):
+
+    _update(
+        db_path     = config.DB_PATH,
+        table       = "workers",
+        set_name    = "status",
+        set_value   = status,
+        where_name  = "name",
+        where_value = worker_name
+    )
+
+
+def _update(db_path, table, set_name, set_value, where_name, where_value):
 
     with connection(db_path) as connection_:
         cursor = connection_.cursor()
