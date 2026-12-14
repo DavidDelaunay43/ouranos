@@ -78,6 +78,8 @@ class OuranosShell(cmd.Cmd):
 
         if arg == "workers":
             self._coordinator.launch_workers()
+        else:
+            self.stdout.write("usage: launch workers\n")
 
     def do_exit(self, *args):
         return True
