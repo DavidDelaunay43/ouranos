@@ -1,4 +1,11 @@
+from dataclasses import fields
+from datetime import datetime
 from pathlib import Path
+from typing import get_args, get_origin
+import uuid
+
+from ..job import model as j_model
+from ..worker import model as w_model
 
 WORKSPACE_PATH = DB_PATH = Path(__file__).parents[3].joinpath("workspace")
 if not WORKSPACE_PATH.exists():
@@ -6,32 +13,33 @@ if not WORKSPACE_PATH.exists():
 
 DB_PATH = WORKSPACE_PATH.joinpath("ouranos.db")
 
+_TYPE_MAPPING = {
+    uuid.UUID:      "UUID",
+    str:            "CHAR",
+    int:            "INT",
+    datetime:       "TIMESTAMP",
+    w_model.Status: "WORKER_STATUS",
+}
+
+def _generate_table_schema(cls):
+
+    schema = {}
+    for f in fields(cls):
+        if "sql_type" in f.metadata:
+            schema[f.name] = f.metadata["sql_type"]
+            continue
+
+        py_type = f.type
+        if get_origin(py_type) is not None:
+            py_type = [t for t in get_args(py_type) if t is not type(None)][0]
+
+        schema[f.name] = _TYPE_MAPPING.get(py_type, "TEXT")
+
+    return schema
+
 TABLES = {
-    "workers": {
-        "id":             "UUID",
-        "name":           "CHAR UNIQUE",
-        "hostname":       "CHAR",
-        "status":         "WORKER_STATUS",
-        "current_job_id": "UUID",
-        "started_at":     "TIMESTAMP",
-    },
-    "jobs": {
-        "id":                  "UUID",
-        "status":              "JOB_STATUS",
-        "input_path":          "CHAR",
-        "workspace_path":      "CHAR",
-        "created_at":          "TIMESTAMP",
-        "started_at":          "TIMESTAMP",
-        "finished_at":         "TIMESTAMP",
-        "output_path":         "CHAR",
-        "log_path":            "CHAR",
-        "error_message":       "TEXT",
-        "username":            "CHAR",
-        "worker_id":           "UUID",
-        "blender_command":     "TEXT",
-        "blender_log_path":    "CHAR",
-        "blender_return_code": "INT",
-    }
+    "workers": _generate_table_schema(w_model.Worker),
+    "jpbs": _generate_table_schema(j_model.Job),
 }
 
 WORKERS = ["Greu", "Dreu"]
