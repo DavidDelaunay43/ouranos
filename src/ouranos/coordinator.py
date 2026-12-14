@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import subprocess
@@ -6,6 +7,7 @@ import threading
 
 from .utils import data, config
 from . import worker
+
 
 _WORKER_COLUMNS = list(config.TABLES["workers"])
 
@@ -62,6 +64,8 @@ class Coordinator(object):
     def register_workers(self):
 
         data.register_workers(self._db_path, config.WORKERS)
+        for worker in config.WORKERS:
+            data.update_worker_started_at(worker, datetime.now(timezone.utc))
 
     def launch_workers(self):
 

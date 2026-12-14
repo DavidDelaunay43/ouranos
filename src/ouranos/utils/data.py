@@ -60,7 +60,7 @@ def register_workers(db_path: Path, worker_names: list[str]):
         for w_name in worker_names:
             cursor.execute(
                 (
-                    f"INSERT OR IGNORE INTO workers ({", ".join(config.TABLES['workers'])}) "
+                    f"INSERT OR IGNORE INTO workers ({', '.join(config.TABLES['workers'])}) "
                     "VALUES (?, ?, ?, ?, ?, ?)"
                 ),
                 (uuid.uuid4(), w_name, platform.node(), worker.Status.OFFLINE, None, datetime.now(timezone.utc))
@@ -74,6 +74,18 @@ def update_worker_status(worker_name: str, status: worker.Status):
         table       = "workers",
         set_name    = "status",
         set_value   = status,
+        where_name  = "name",
+        where_value = worker_name
+    )
+
+
+def update_worker_started_at(worker_name: str, started_at: datetime):
+
+    _update(
+        db_path     = config.DB_PATH,
+        table       = "workers",
+        set_name    = "started_at",
+        set_value   = started_at,
         where_name  = "name",
         where_value = worker_name
     )
