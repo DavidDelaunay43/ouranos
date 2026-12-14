@@ -13,12 +13,13 @@ if not WORKSPACE_PATH.exists():
 
 DB_PATH = WORKSPACE_PATH.joinpath("ouranos.db")
 
-_TYPE_MAPPING = {
+TYPE_MAPPING = {
     uuid.UUID:      "UUID",
     str:            "CHAR",
     int:            "INT",
     datetime:       "TIMESTAMP",
     w_model.Status: "WORKER_STATUS",
+    j_model.Status: "JOB_STATUS",
 }
 
 def _generate_table_schema(cls):
@@ -33,7 +34,7 @@ def _generate_table_schema(cls):
         if get_origin(py_type) is not None:
             py_type = [t for t in get_args(py_type) if t is not type(None)][0]
 
-        schema[f.name] = _TYPE_MAPPING.get(py_type, "TEXT")
+        schema[f.name] = TYPE_MAPPING.get(py_type, "TEXT")
 
     return schema
 

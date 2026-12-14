@@ -6,10 +6,11 @@ import uuid
 
 import sqlite3
 
-from . import config
+from .config import TABLES, TYPE_MAPPING
+from ..job import model as j_model
 from ..worker import model as w_model
 
-_WORKER_COLUMNS = list(config.TABLES["workers"])
+_WORKER_COLUMNS = list(TABLES["workers"])
 
 __all__ = [
     "init_db",
@@ -20,20 +21,23 @@ __all__ = [
 
 # Configure sqlite3
 sqlite3.register_adapter(uuid.UUID, lambda u: u.bytes)
-sqlite3.register_converter("UUID", lambda b: uuid.UUID(bytes=b))
+sqlite3.register_converter(TYPE_MAPPING[uuid.UUID], lambda b: uuid.UUID(bytes=b))
 
 sqlite3.register_adapter(w_model.Status, lambda e: e.value)
-sqlite3.register_converter("WORKER_STATUS", lambda vc: w_model.Status(vc.decode("utf-8")))
+sqlite3.register_converter(TYPE_MAPPING[w_model.Status], lambda vc: w_model.Status(vc.decode("utf-8")))
+
+sqlite3.register_adapter(j_model.Status, lambda e: e.value)
+sqlite3.register_converter(TYPE_MAPPING[j_model.Status], lambda vc: j_model.Status(vc.decode("utf-8")))
 
 sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
-sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
+sqlite3.register_converter(TYPE_MAPPING[datetime], lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
 
 
 def init_db(db_path: str | Path):
 
     with _connect_to_db(db_path) as connection_:
         cursor = connection_.cursor()
-        for table, table_config in config.TABLES.items():
+        for table, table_config in TABLES.items():
             cursor.execute(
                 _create_table_sql_cmd(table, table_config)
             )
@@ -46,7 +50,7 @@ def register_workers(db_path: str | Path, worker_names: list[str]):
         for w_name in worker_names:
             cursor.execute(
                 (
-                    f"INSERT OR IGNORE INTO workers ({', '.join(config.TABLES['workers'])}) "
+                    f"INSERT OR IGNORE INTO workers ({', '.join(TABLES['workers'])}) "
                     "VALUES (?, ?, ?, ?, ?, ?)"
                 ),
                 (uuid.uuid4(), w_name, platform.node(), w_model.Status.OFFLINE, None, datetime.now(timezone.utc))
