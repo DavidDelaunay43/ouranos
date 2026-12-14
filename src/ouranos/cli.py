@@ -77,7 +77,7 @@ class OuranosShell(cmd.Cmd):
 
         if arg == "workers":
             self._coordinator.stop_workers()
-        elif arg.startswith("worker"):
+        elif arg.startswith("worker "):
             worker_name = arg.split(" ")[-1]
             if worker_name in config.WORKERS:
                 self._coordinator.stop_worker(worker_name)
