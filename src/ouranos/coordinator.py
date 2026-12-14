@@ -32,18 +32,7 @@ class Coordinator(object):
 
     def shutdown(self):
 
-        for process in self._worker_processes.values():
-            _send_data_to_process(process, {"type":"shutdown"})
-
-        for process in self._worker_processes.values():
-            process.wait()
-
-        for thread in self._worker_threads.values():
-            thread.join()
-
-        for process in self._worker_processes.values():
-            process.stdin.close()
-            process.stdout.close()
+        self.stop_workers()
 
     def workers(self):
 
@@ -56,8 +45,7 @@ class Coordinator(object):
 
         data.register_workers(self._db_path, config.WORKERS)
         for worker in config.WORKERS:
-            data.update_worker_status(worker, w_model.Status.OFFLINE)
-            data.update_worker_started_at(worker, datetime.now(timezone.utc))
+            data.update_worker_status(self._db_path, worker, w_model.Status.OFFLINE)
 
     def launch_worker(self, worker_name: str):
 
@@ -82,6 +70,7 @@ class Coordinator(object):
         thread.start()
         self._worker_threads[worker_name] = thread
 
+        data.update_worker_started_at(self._db_path, worker_name, datetime.now(timezone.utc))
         print(f"Worker {worker_name} launched.")
 
     def launch_workers(self):
@@ -120,7 +109,7 @@ class Coordinator(object):
                 )
 
         # EOF on stdout: the process has ended (shutdown, terminate, kill or crash).
-        data.update_worker_status(worker_name, w_model.Status.OFFLINE)
+        data.update_worker_status(self._db_path, worker_name, w_model.Status.OFFLINE)
 
 
 def _send_data_to_process(process: subprocess.Popen, data_: dict):
