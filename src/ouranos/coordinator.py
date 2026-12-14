@@ -62,6 +62,10 @@ class Coordinator(object):
 
         for worker_name in config.WORKERS:
 
+            if worker_name in self._worker_processes:
+                print(f"{worker_name} worker already running. Skipped.")
+                continue
+
             worker_process = subprocess.Popen(
                 [sys.executable, "-m", "ouranos.worker.process", "--name", worker_name],
                 stdin=subprocess.PIPE,
