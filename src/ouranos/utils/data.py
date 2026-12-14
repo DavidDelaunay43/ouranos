@@ -63,10 +63,10 @@ def get_workers(db_path: str | Path):
     return result
 
 
-def update_worker_status(worker_name: str, status: w_model.Status):
+def update_worker_status(db_path: str | Path, worker_name: str, status: w_model.Status):
 
     _update(
-        db_path     = config.DB_PATH,
+        db_path     = db_path,
         table       = "workers",
         set_name    = "status",
         set_value   = status,
@@ -75,10 +75,10 @@ def update_worker_status(worker_name: str, status: w_model.Status):
     )
 
 
-def update_worker_started_at(worker_name: str, started_at: datetime):
+def update_worker_started_at(db_path: str | Path, worker_name: str, started_at: datetime):
 
     _update(
-        db_path     = config.DB_PATH,
+        db_path     = db_path,
         table       = "workers",
         set_name    = "started_at",
         set_value   = started_at,

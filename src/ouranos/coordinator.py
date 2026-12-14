@@ -116,7 +116,7 @@ class Coordinator(object):
             worker_info = message.get("type")
             if worker_info in self._STATUS_MAPPING:
                 data.update_worker_status(
-                    worker_name, self._STATUS_MAPPING[worker_info]
+                    self._db_path, worker_name, self._STATUS_MAPPING[worker_info]
                 )
 
         # EOF on stdout: the process has ended (shutdown, terminate, kill or crash).
