@@ -69,7 +69,7 @@ class OuranosShell(cmd.Cmd):
             if worker_name in config.WORKERS:
                 self._coordinator.launch_worker(worker_name)
             else:
-                self.stdout.write(f"Worker: {worker_name} does not exist.\n")
+                self._error(f"Worker: {worker_name} does not exist.")
         else:
             self.stdout.write("usage: launch workers|worker <name>\n")
 
@@ -82,7 +82,7 @@ class OuranosShell(cmd.Cmd):
             if worker_name in config.WORKERS:
                 self._coordinator.stop_worker(worker_name)
             else:
-                self.stdout.write(f"Worker: {worker_name} does not exist.\n")
+                self._error(f"Worker: {worker_name} does not exist.")
         else:
             self.stdout.write("usage: stop workers|worker <name>\n")
 
@@ -97,6 +97,16 @@ class OuranosShell(cmd.Cmd):
 
     def emptyline(self):
         pass
+
+    def _warn(self, msg):
+        self.stdout.write(
+            f"{_color('[warning]'+msg, Fore.YELLOW + Style.BRIGHT)}\n"
+        )
+
+    def _error(self, msg):
+        self.stdout.write(
+            f"{_color('[error] '+msg, Fore.RED)}\n"
+        )
 
 
 def _cell(value):
