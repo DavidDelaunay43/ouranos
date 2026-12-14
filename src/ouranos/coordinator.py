@@ -58,30 +58,33 @@ class Coordinator(object):
         for worker in config.WORKERS:
             data.update_worker_started_at(worker, datetime.now(timezone.utc))
 
+    def launch_worker(self, worker_name: str):
+
+        if worker_name in self._worker_processes:
+            print(f"{worker_name} worker already running. Skipped.")
+            return
+
+        worker_process = subprocess.Popen(
+            [sys.executable, "-m", "ouranos.worker.process", "--name", worker_name],
+            stdin   = subprocess.PIPE,
+            stdout  = subprocess.PIPE,
+            text    = True,
+            bufsize = 1
+        )
+        self._worker_processes[worker_name] = worker_process
+
+        thread = threading.Thread(
+            target = self._listen_worker,
+            args   = (worker_name, worker_process),
+            daemon = True
+        )
+        thread.start()
+        self._worker_threads[worker_name] = thread
+
     def launch_workers(self):
 
         for worker_name in config.WORKERS:
-
-            if worker_name in self._worker_processes:
-                print(f"{worker_name} worker already running. Skipped.")
-                continue
-
-            worker_process = subprocess.Popen(
-                [sys.executable, "-m", "ouranos.worker.process", "--name", worker_name],
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                text=True,
-                bufsize=1,
-            )
-            self._worker_processes[worker_name] = worker_process
-
-            thread = threading.Thread(
-                target = self._listen_worker,
-                args   = (worker_name, worker_process),
-                daemon = True
-            )
-            thread.start()
-            self._worker_threads[worker_name] = thread
+            self.launch_worker(worker_name)
 
     def _listen_worker(self, worker_name: str, process: subprocess.Popen):
 

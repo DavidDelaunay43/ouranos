@@ -4,6 +4,7 @@ import readline
 
 from colorama import Fore, Style, init
 
+from .utils import config
 from .worker import model as w_model
 
 __all__ = [
@@ -63,6 +64,12 @@ class OuranosShell(cmd.Cmd):
 
         if arg == "workers":
             self._coordinator.launch_workers()
+        elif arg.startswith("worker"):
+            worker_name = arg.split(" ")[-1]
+            if worker_name in config.WORKERS:
+                self._coordinator.launch_worker(worker_name)
+            else:
+                self.stdout.write(f"Worker: {worker_name} does not exist.")
         else:
             self.stdout.write("usage: launch workers\n")
 
