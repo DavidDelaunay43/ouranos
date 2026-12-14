@@ -13,32 +13,17 @@ __all__ = [
 init()
 
 
-def _ansi_readline(code: str) -> str:
-    end = "\001" if readline.backend == "editline" else "\002"
-    return f"\001{code}{end}"
+def _color(text: str, style: str = Fore.CYAN + Style.BRIGHT) -> str:
 
+    def _ansi_readline(code: str) -> str:
+        end = "\001" if readline.backend == "editline" else "\002"
+        return f"\001{code}{end}"
 
-def _color(text: str) -> str:
     return (
-        f"{_ansi_readline(Fore.CYAN + Style.BRIGHT)}"
+        f"{_ansi_readline(style)}"
         f"{text.strip()}"
         f"{_ansi_readline(Style.RESET_ALL)} "
     )
-
-
-def _cell(value):
-    return "-" if value is None else str(value)
-
-
-def _table(headers: list[str], rows: list[list[str]]) -> str:
-    headers = [h.upper() for h in headers]
-    widths = [max([len(h), *(len(r[i]) for r in rows)]) for i, h in enumerate(headers)]
-
-    def line(cells):
-        return "  ".join(f"{c:<{w}}" for c, w in zip(cells, widths)).rstrip()
-
-    sep = "  ".join("-" * w for w in widths)
-    return "\n".join([line(headers), sep, *map(line, rows)]) + "\n"
 
 
 class OuranosShell(cmd.Cmd):
@@ -92,3 +77,18 @@ class OuranosShell(cmd.Cmd):
 
     def emptyline(self):
         pass
+
+
+def _cell(value):
+    return "-" if value is None else str(value)
+
+
+def _table(headers: list[str], rows: list[list[str]]) -> str:
+    headers = [h.upper() for h in headers]
+    widths = [max([len(h), *(len(r[i]) for r in rows)]) for i, h in enumerate(headers)]
+
+    def line(cells):
+        return "  ".join(f"{c:<{w}}" for c, w in zip(cells, widths)).rstrip()
+
+    sep = "  ".join("-" * w for w in widths)
+    return "\n".join([line(headers), sep, *map(line, rows)]) + "\n"

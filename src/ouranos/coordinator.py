@@ -8,13 +8,9 @@ import threading
 from .utils import data, config
 from . import worker
 
-
 _WORKER_COLUMNS = list(config.TABLES["workers"])
 
-
-def _send_data_to_process(process: subprocess.Popen, data: dict):
-    process.stdin.write(f"{json.dumps(data)}\n")
-    process.stdin.flush()
+__all__ = ["Coordinator"]
 
 
 class Coordinator(object):
@@ -88,7 +84,6 @@ class Coordinator(object):
             thread.start()
             self._worker_threads[worker_name] = thread
 
-
     def _listen_worker(self, worker_name: str, process: subprocess.Popen):
 
         for line in process.stdout:
@@ -98,3 +93,8 @@ class Coordinator(object):
                 data.update_worker_status(
                     worker_name, self._STATUS_MAPPING[worker_info]
                 )
+
+
+def _send_data_to_process(process: subprocess.Popen, data_: dict):
+    process.stdin.write(f"{json.dumps(data_)}\n")
+    process.stdin.flush()

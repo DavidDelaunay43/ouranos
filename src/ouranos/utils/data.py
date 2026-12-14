@@ -9,6 +9,13 @@ import sqlite3
 from . import config
 from .. import worker
 
+__all__ = [
+    "init_db",
+    "register_workers",
+    "update_worker_status",
+    "update_worker_started_at",
+]
+
 
 # Configure sqlite3
 sqlite3.register_adapter(uuid.UUID, lambda u: u.bytes)
@@ -21,41 +28,19 @@ sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
 sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
 
 
-def create_table_sql_cmd(table_name: str, config: dict):
+def init_db(db_path: str | Path):
 
-    columns = [
-        f"{column_name} {column_type}"
-        for column_name, column_type in config.items()
-    ]
-
-    return (
-        f"CREATE TABLE IF NOT EXISTS {table_name}"
-        f"({','.join(columns)})"
-    )
-
-
-@ contextlib.contextmanager
-def connection(db_path: str):
-    c = sqlite3.connect(str(db_path), detect_types=sqlite3.PARSE_DECLTYPES)
-    try:
-        with c:
-            yield c
-    finally:
-        c.close()
-
-
-def init_db(db_path: Path):
-
-    with connection(db_path) as connection_:
+    with _connect_to_db(db_path) as connection_:
         cursor = connection_.cursor()
         for table, config_ in config.TABLES.items():
             cursor.execute(
-                create_table_sql_cmd(table, config_)
+                _create_table_sql_cmd(table, config_)
             )
 
-def register_workers(db_path: Path, worker_names: list[str]):
 
-    with connection(db_path) as connection_:
+def register_workers(db_path: str | Path, worker_names: list[str]):
+
+    with _connect_to_db(db_path) as connection_:
         cursor = connection_.cursor()
         for w_name in worker_names:
             cursor.execute(
@@ -91,9 +76,39 @@ def update_worker_started_at(worker_name: str, started_at: datetime):
     )
 
 
-def _update(db_path, table, set_name, set_value, where_name, where_value):
+def _create_table_sql_cmd(table_name: str, config: dict):
 
-    with connection(db_path) as connection_:
+    columns = [
+        f"{column_name} {column_type}"
+        for column_name, column_type in config.items()
+    ]
+
+    return (
+        f"CREATE TABLE IF NOT EXISTS {table_name}"
+        f"({','.join(columns)})"
+    )
+
+
+@ contextlib.contextmanager
+def _connect_to_db(db_path: str | Path):
+    c = sqlite3.connect(str(db_path), detect_types=sqlite3.PARSE_DECLTYPES)
+    try:
+        with c:
+            yield c
+    finally:
+        c.close()
+
+
+def _update(
+        db_path: str | Path,
+        table : str,
+        set_name: str,
+        set_value: str,
+        where_name: str,
+        where_value: worker.Status | datetime
+        ):
+
+    with _connect_to_db(db_path) as connection_:
         cursor = connection_.cursor()
         cursor.execute(
             f"UPDATE {table} SET {set_name} = ? WHERE {where_name} = ?",
