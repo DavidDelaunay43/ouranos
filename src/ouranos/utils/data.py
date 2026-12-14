@@ -7,7 +7,9 @@ import uuid
 import sqlite3
 
 from . import config
-from .. import worker
+from ..worker import model as w_model
+
+_WORKER_COLUMNS = list(config.TABLES["workers"])
 
 __all__ = [
     "init_db",
@@ -16,13 +18,12 @@ __all__ = [
     "update_worker_started_at",
 ]
 
-
 # Configure sqlite3
 sqlite3.register_adapter(uuid.UUID, lambda u: u.bytes)
 sqlite3.register_converter("UUID", lambda b: uuid.UUID(bytes=b))
 
-sqlite3.register_adapter(worker.Status, lambda e: e.value)
-sqlite3.register_converter("WORKER_STATUS", lambda vc: worker.Status(vc.decode("utf-8")))
+sqlite3.register_adapter(w_model.Status, lambda e: e.value)
+sqlite3.register_converter("WORKER_STATUS", lambda vc: w_model.Status(vc.decode("utf-8")))
 
 sqlite3.register_adapter(datetime, lambda dt: dt.isoformat())
 sqlite3.register_converter("TIMESTAMP", lambda ts: datetime.fromisoformat(ts.decode("utf-8")))
@@ -48,11 +49,21 @@ def register_workers(db_path: str | Path, worker_names: list[str]):
                     f"INSERT OR IGNORE INTO workers ({', '.join(config.TABLES['workers'])}) "
                     "VALUES (?, ?, ?, ?, ?, ?)"
                 ),
-                (uuid.uuid4(), w_name, platform.node(), worker.Status.OFFLINE, None, datetime.now(timezone.utc))
+                (uuid.uuid4(), w_name, platform.node(), w_model.Status.OFFLINE, None, datetime.now(timezone.utc))
             )
 
 
-def update_worker_status(worker_name: str, status: worker.Status):
+def get_workers(db_path: str | Path):
+
+    with _connect_to_db(db_path) as c:
+        cursor = c.cursor()
+        cursor.execute(f"SELECT {', '.join(_WORKER_COLUMNS)} FROM workers")
+        result = cursor.fetchall()
+
+    return result
+
+
+def update_worker_status(worker_name: str, status: w_model.Status):
 
     _update(
         db_path     = config.DB_PATH,
@@ -105,7 +116,7 @@ def _update(
         set_name: str,
         set_value: str,
         where_name: str,
-        where_value: worker.Status | datetime
+        where_value: w_model.Status | datetime
         ):
 
     with _connect_to_db(db_path) as connection_:

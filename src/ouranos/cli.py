@@ -4,7 +4,7 @@ import readline
 
 from colorama import Fore, Style, init
 
-from . import worker
+from .worker import model as w_model
 
 __all__ = [
     "OuranosShell"
@@ -45,7 +45,7 @@ class OuranosShell(cmd.Cmd):
     def do_ls(self, arg: str):
 
         if arg == "workers":
-            headers = [f.name for f in fields(worker.Worker)]
+            headers = [f.name for f in fields(w_model.Worker)]
             rows = [
                 [str(w.id), w.name, w.hostname, w.status.value,
                 _cell(w.current_job_id), f"{w.started_at:%Y-%m-%d %H:%M}"]

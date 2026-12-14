@@ -6,7 +6,7 @@ import sys
 import threading
 
 from .utils import data, config
-from . import worker
+from .worker import model as w_model
 
 _WORKER_COLUMNS = list(config.TABLES["workers"])
 
@@ -16,8 +16,8 @@ __all__ = ["Coordinator"]
 class Coordinator(object):
 
     _STATUS_MAPPING = {
-        "worker_ready":   worker.Status.IDLE,
-        "worker_stopped": worker.Status.OFFLINE
+        "worker_ready":   w_model.Status.IDLE,
+        "worker_stopped": w_model.Status.OFFLINE
     }
 
     def __init__(self, db_path: Path, launch_workers: bool = False):
@@ -47,14 +47,9 @@ class Coordinator(object):
 
     def workers(self):
 
-        with data.connection(self._db_path) as c:
-            cursor = c.cursor()
-            cursor.execute(f"SELECT {', '.join(_WORKER_COLUMNS)} FROM workers")
-            result = cursor.fetchall()
-
         return [
-            worker.Worker(**dict(zip(_WORKER_COLUMNS, row)))
-            for row in result
+            w_model.Worker(**dict(zip(_WORKER_COLUMNS, row)))
+            for row in data.get_workers(self._db_path)
         ]
 
     def register_workers(self):
@@ -68,7 +63,7 @@ class Coordinator(object):
         for worker_name in config.WORKERS:
 
             worker_process = subprocess.Popen(
-                [sys.executable, "-m", "ouranos.worker", "--name", worker_name],
+                [sys.executable, "-m", "ouranos.worker.process", "--name", worker_name],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 text=True,
