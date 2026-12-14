@@ -23,8 +23,8 @@ class Coordinator(object):
     def __init__(self, db_path: Path, launch_workers: bool = False):
 
         self._db_path = db_path
-        self._worker_processes = {}
-        self._worker_threads   = {}
+        self._worker_processes: dict[str, subprocess.Popen] = {}
+        self._worker_threads:   dict[str, threading.Thread] = {}
 
         self.register_workers()
         if launch_workers:
@@ -56,6 +56,7 @@ class Coordinator(object):
 
         data.register_workers(self._db_path, config.WORKERS)
         for worker in config.WORKERS:
+            data.update_worker_status(worker, w_model.Status.OFFLINE)
             data.update_worker_started_at(worker, datetime.now(timezone.utc))
 
     def launch_worker(self, worker_name: str):
@@ -81,10 +82,32 @@ class Coordinator(object):
         thread.start()
         self._worker_threads[worker_name] = thread
 
+        print(f"Worker {worker_name} launched.")
+
     def launch_workers(self):
 
         for worker_name in config.WORKERS:
             self.launch_worker(worker_name)
+
+    def stop_worker(self, worker_name: str):
+
+        if not (process := self._worker_processes.pop(worker_name, None)):
+            print(f"{worker_name} worker already offline. Skipped.")
+            return
+        thread = self._worker_threads.pop(worker_name)
+
+        # Closing stdin sends EOF to the worker, which then exits.
+        process.stdin.close()
+        _stop_process(process)
+        thread.join()
+        process.stdout.close()
+
+        print(f"Worker {worker_name} stopped.")
+
+    def stop_workers(self):
+
+        for worker_name in list(self._worker_processes):
+            self.stop_worker(worker_name)
 
     def _listen_worker(self, worker_name: str, process: subprocess.Popen):
 
@@ -96,7 +119,22 @@ class Coordinator(object):
                     worker_name, self._STATUS_MAPPING[worker_info]
                 )
 
+        # EOF on stdout: the process has ended (shutdown, terminate, kill or crash).
+        data.update_worker_status(worker_name, w_model.Status.OFFLINE)
+
 
 def _send_data_to_process(process: subprocess.Popen, data_: dict):
     process.stdin.write(f"{json.dumps(data_)}\n")
     process.stdin.flush()
+
+
+def _stop_process(process: subprocess.Popen):
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()

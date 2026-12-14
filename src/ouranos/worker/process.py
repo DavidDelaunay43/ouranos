@@ -14,7 +14,9 @@ def main():
 
     while True:
 
-        message = _utils.get_json()
+        if not (message := _utils.get_json()):
+            # EOF on stdin: the coordinator is gone.
+            break
         if message.get("type") == "shutdown":
             _utils.send_json({"type": "worker_stopped", "name": worker_name})
             break

@@ -69,9 +69,22 @@ class OuranosShell(cmd.Cmd):
             if worker_name in config.WORKERS:
                 self._coordinator.launch_worker(worker_name)
             else:
-                self.stdout.write(f"Worker: {worker_name} does not exist.")
+                self.stdout.write(f"Worker: {worker_name} does not exist.\n")
         else:
-            self.stdout.write("usage: launch workers\n")
+            self.stdout.write("usage: launch workers|worker <name>\n")
+
+    def do_stop(self, arg: str):
+
+        if arg == "workers":
+            self._coordinator.stop_workers()
+        elif arg.startswith("worker"):
+            worker_name = arg.split(" ")[-1]
+            if worker_name in config.WORKERS:
+                self._coordinator.stop_worker(worker_name)
+            else:
+                self.stdout.write(f"Worker: {worker_name} does not exist.\n")
+        else:
+            self.stdout.write("usage: stop workers|worker <name>\n")
 
     def do_exit(self, *args):
         return True
