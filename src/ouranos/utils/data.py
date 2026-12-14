@@ -33,9 +33,9 @@ def init_db(db_path: str | Path):
 
     with _connect_to_db(db_path) as connection_:
         cursor = connection_.cursor()
-        for table, config_ in config.TABLES.items():
+        for table, table_config in config.TABLES.items():
             cursor.execute(
-                _create_table_sql_cmd(table, config_)
+                _create_table_sql_cmd(table, table_config)
             )
 
 
@@ -87,11 +87,11 @@ def update_worker_started_at(worker_name: str, started_at: datetime):
     )
 
 
-def _create_table_sql_cmd(table_name: str, config: dict):
+def _create_table_sql_cmd(table_name: str, table_config: dict):
 
     columns = [
         f"{column_name} {column_type}"
-        for column_name, column_type in config.items()
+        for column_name, column_type in table_config.items()
     ]
 
     return (
