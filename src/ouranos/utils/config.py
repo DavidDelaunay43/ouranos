@@ -39,7 +39,7 @@ def _generate_table_schema(cls):
 
 TABLES = {
     "workers": _generate_table_schema(w_model.Worker),
-    "jpbs": _generate_table_schema(j_model.Job),
+    "jobs": _generate_table_schema(j_model.Job),
 }
 
 WORKERS = ["Greu", "Dreu"]
