@@ -50,8 +50,10 @@ class Coordinator(object):
     def launch_worker(self, worker_name: str):
 
         if worker_name in self._worker_processes:
-            print(f"{worker_name} worker already running. Skipped.")
-            return
+            process = self._worker_processes.get(worker_name)
+            if process.poll() is None:
+                print(f"{worker_name} worker already running. Skipped.")
+                return
 
         worker_process = subprocess.Popen(
             [sys.executable, "-m", "ouranos.worker.process", "--name", worker_name],
