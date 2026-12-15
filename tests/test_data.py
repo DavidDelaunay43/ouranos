@@ -1,12 +1,16 @@
+from dataclasses import fields
 from datetime import datetime, timezone
 import uuid
 
 import pytest
 
 from ouranos.utils import data
-from ouranos.utils.config import TYPE_MAPPING
+from ouranos.utils.config import TYPE_MAPPING, TABLES, WORKERS
 from ouranos.worker import model as w_model
 from ouranos.job import model as j_model
+
+
+_WORKER_COLUMNS = list(TABLES["workers"])
 
 
 @pytest.fixture
@@ -61,10 +65,45 @@ def test_init_db(tmp_path):
     assert db_path.exists()
 
 
+def test_register_workers(db_path):
+
+    data.register_workers(db_path, WORKERS)
+
+    workers = data.get_workers(db_path)
+
+    assert len(workers[0]) == len(fields(w_model.Worker))
+    assert len(workers[1]) == len(fields(w_model.Worker))
+
+
 def test_get_workers(db_path):
 
-    data.register_workers(db_path, ["Greu", "Dreu"])
+    data.register_workers(db_path, WORKERS)
 
     workers = data.get_workers(db_path)
 
     assert len(workers) == 2
+
+
+def test_update_worker_status(db_path):
+    
+    data.register_workers(db_path, WORKERS)
+    data.update_worker_status(db_path, WORKERS[0], w_model.Status.IDLE)
+
+    workers = data.get_workers(db_path)
+
+    worker = w_model.Worker(**dict(zip(_WORKER_COLUMNS, workers[0])))
+
+    assert worker.status == w_model.Status.IDLE
+
+
+def test_update_worker_started_at(db_path):
+    
+    data.register_workers(db_path, WORKERS)
+    dt = datetime.now(timezone.utc)
+    data.update_worker_started_at(db_path, WORKERS[0], dt)
+
+    workers = data.get_workers(db_path)
+
+    worker = w_model.Worker(**dict(zip(_WORKER_COLUMNS, workers[0])))
+
+    assert worker.started_at == dt
