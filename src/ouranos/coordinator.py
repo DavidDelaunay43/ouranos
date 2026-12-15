@@ -1,30 +1,28 @@
-from datetime import datetime, timezone
 import json
-from pathlib import Path
 import subprocess
 import sys
 import threading
+from datetime import UTC, datetime
+from pathlib import Path
 
-from .utils import data, config
+from .utils import config, data
 from .worker import model as w_model
 
 _WORKER_COLUMNS = list(config.TABLES["workers"])
+_STATUS_MAPPING = {
+    "worker_ready": w_model.Status.IDLE,
+    "worker_stopped": w_model.Status.OFFLINE,
+}
 
 __all__ = ["Coordinator"]
 
 
-class Coordinator(object):
-
-    _STATUS_MAPPING = {
-        "worker_ready":   w_model.Status.IDLE,
-        "worker_stopped": w_model.Status.OFFLINE
-    }
-
+class Coordinator:
     def __init__(self, db_path: Path, launch_workers: bool = False):
 
         self._db_path = db_path
         self._worker_processes: dict[str, subprocess.Popen] = {}
-        self._worker_threads:   dict[str, threading.Thread] = {}
+        self._worker_threads: dict[str, threading.Thread] = {}
 
         self.register_workers()
         if launch_workers:
@@ -57,22 +55,20 @@ class Coordinator(object):
 
         worker_process = subprocess.Popen(
             [sys.executable, "-m", "ouranos.worker.process", "--name", worker_name],
-            stdin   = subprocess.PIPE,
-            stdout  = subprocess.PIPE,
-            text    = True,
-            bufsize = 1
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+            bufsize=1,
         )
         self._worker_processes[worker_name] = worker_process
 
         thread = threading.Thread(
-            target = self._listen_worker,
-            args   = (worker_name, worker_process),
-            daemon = True
+            target=self._listen_worker, args=(worker_name, worker_process), daemon=True
         )
         thread.start()
         self._worker_threads[worker_name] = thread
 
-        data.update_worker_started_at(self._db_path, worker_name, datetime.now(timezone.utc))
+        data.update_worker_started_at(self._db_path, worker_name, datetime.now(UTC))
         print(f"Worker {worker_name} launched.")
 
     def launch_workers(self):
@@ -105,9 +101,9 @@ class Coordinator(object):
         for line in process.stdout:
             message = json.loads(line)
             worker_info = message.get("type")
-            if worker_info in self._STATUS_MAPPING:
+            if worker_info in _STATUS_MAPPING:
                 data.update_worker_status(
-                    self._db_path, worker_name, self._STATUS_MAPPING[worker_info]
+                    self._db_path, worker_name, _STATUS_MAPPING[worker_info]
                 )
 
         # EOF on stdout: the process has ended (shutdown, terminate, kill or crash).

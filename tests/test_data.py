@@ -1,14 +1,13 @@
-from dataclasses import fields
-from datetime import datetime, timezone
 import uuid
+from dataclasses import fields
+from datetime import UTC, datetime
 
 import pytest
 
-from ouranos.utils import data
-from ouranos.utils.config import TYPE_MAPPING, TABLES, WORKERS
-from ouranos.worker import model as w_model
 from ouranos.job import model as j_model
-
+from ouranos.utils import data
+from ouranos.utils.config import TABLES, TYPE_MAPPING, WORKERS
+from ouranos.worker import model as w_model
 
 _WORKER_COLUMNS = list(TABLES["workers"])
 
@@ -24,30 +23,29 @@ def test_sqlite_adapters_and_converters(db_path):
 
     table = "test_types"
 
-    test_uuid          = uuid.uuid4()
+    test_uuid = uuid.uuid4()
     test_worker_status = next(iter(w_model.Status))
-    test_job_status    = next(iter(j_model.Status))
-    test_datetime      = datetime.now(timezone.utc)
+    test_job_status = next(iter(j_model.Status))
+    test_datetime = datetime.now(UTC)
 
     with data._connect_to_db(db_path) as connection:
-
         connection.execute(
-            (
-                f"CREATE TABLE {table} ("
-                f"id {TYPE_MAPPING[uuid.UUID]},"
-                f"worker_status {TYPE_MAPPING[w_model.Status]},"
-                f"job_status {TYPE_MAPPING[j_model.Status]},"
-                f"created_at {TYPE_MAPPING[datetime]}"
-                ")"
-            )
+            f"CREATE TABLE {table} ("
+            f"id {TYPE_MAPPING[uuid.UUID]},"
+            f"worker_status {TYPE_MAPPING[w_model.Status]},"
+            f"job_status {TYPE_MAPPING[j_model.Status]},"
+            f"created_at {TYPE_MAPPING[datetime]}"
+            ")"
         )
 
         connection.execute(
             f"INSERT INTO {table} VALUES (?, ?, ?, ?)",
-            (test_uuid, test_worker_status, test_job_status, test_datetime)
+            (test_uuid, test_worker_status, test_job_status, test_datetime),
         )
 
-        row = connection.execute(f"SELECT id, worker_status, job_status, created_at FROM {table}").fetchone()
+        row = connection.execute(
+            f"SELECT id, worker_status, job_status, created_at FROM {table}"
+        ).fetchone()
 
     assert row is not None
     assert isinstance(row[0], uuid.UUID) and row[0] == test_uuid
@@ -85,7 +83,7 @@ def test_get_workers(db_path):
 
 
 def test_update_worker_status(db_path):
-    
+
     data.register_workers(db_path, WORKERS)
     data.update_worker_status(db_path, WORKERS[0], w_model.Status.IDLE)
 
@@ -97,9 +95,9 @@ def test_update_worker_status(db_path):
 
 
 def test_update_worker_started_at(db_path):
-    
+
     data.register_workers(db_path, WORKERS)
-    dt = datetime.now(timezone.utc)
+    dt = datetime.now(UTC)
     data.update_worker_started_at(db_path, WORKERS[0], dt)
 
     workers = data.get_workers(db_path)

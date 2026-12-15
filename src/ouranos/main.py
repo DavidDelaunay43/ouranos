@@ -1,7 +1,7 @@
 import argparse
 
-from .utils import config, data
 from . import cli, coordinator
+from .utils import config, data
 
 
 def main():
@@ -13,7 +13,7 @@ def main():
     data.init_db(db_path=config.DB_PATH)
 
     coordinator_ = coordinator.Coordinator(
-        db_path=config.DB_PATH, launch_workers=(True if args.launch_workers else False)
+        db_path=config.DB_PATH, launch_workers=(bool(args.launch_workers))
     )
 
     try:

@@ -1,15 +1,13 @@
 import cmd
-from dataclasses import fields
 import readline
+from dataclasses import fields
 
 from colorama import Fore, Style, init
 
 from .utils import config
 from .worker import model as w_model
 
-__all__ = [
-    "OuranosShell"
-]
+__all__ = ["OuranosShell"]
 
 init()
 
@@ -20,16 +18,11 @@ def _color(text: str, style: str = Fore.CYAN + Style.BRIGHT) -> str:
         end = "\001" if readline.backend == "editline" else "\002"
         return f"\001{code}{end}"
 
-    return (
-        f"{_ansi_readline(style)}"
-        f"{text.strip()}"
-        f"{_ansi_readline(Style.RESET_ALL)} "
-    )
+    return f"{_ansi_readline(style)}{text.strip()}{_ansi_readline(Style.RESET_ALL)} "
 
 
 class OuranosShell(cmd.Cmd):
-
-    intro  = "Welcome to Ouranos"
+    intro = "Welcome to Ouranos"
     prompt = _color("(ouranos)")
 
     def __init__(self, coordinator, stdout=None):
@@ -48,12 +41,18 @@ class OuranosShell(cmd.Cmd):
         if arg == "workers":
             headers = [f.name for f in fields(w_model.Worker)]
             rows = [
-                [str(w.id), w.name, w.hostname, w.status.value,
-                _cell(w.current_job_id), f"{w.started_at:%Y-%m-%d %H:%M}"]
+                [
+                    str(w.id),
+                    w.name,
+                    w.hostname,
+                    w.status.value,
+                    _cell(w.current_job_id),
+                    f"{w.started_at:%Y-%m-%d %H:%M}",
+                ]
                 for w in self._coordinator.workers()
             ]
             self.stdout.write(_table(headers, rows))
-        
+
         elif arg == "jobs":
             self.stdout.write("Not implemented yet.\n")
 
@@ -99,14 +98,10 @@ class OuranosShell(cmd.Cmd):
         pass
 
     def _warn(self, msg):
-        self.stdout.write(
-            f"{_color('[warning]'+msg, Fore.YELLOW + Style.BRIGHT)}\n"
-        )
+        self.stdout.write(f"{_color('[warning]' + msg, Fore.YELLOW + Style.BRIGHT)}\n")
 
     def _error(self, msg):
-        self.stdout.write(
-            f"{_color('[error] '+msg, Fore.RED)}\n"
-        )
+        self.stdout.write(f"{_color('[error] ' + msg, Fore.RED)}\n")
 
 
 def _cell(value):

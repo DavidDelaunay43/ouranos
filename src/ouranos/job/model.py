@@ -1,22 +1,20 @@
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-import uuid
 
 
 class Status(Enum):
-
-    QUEUED     = "queued"
-    PREPARING  = "preparing"
-    RENDERING  = "rendering"
+    QUEUED = "queued"
+    PREPARING = "preparing"
+    RENDERING = "rendering"
     COLLECTING = "collecting"
-    COMPLETED  = "completed"
-    FAILED     = "failed"
+    COMPLETED = "completed"
+    FAILED = "failed"
 
 
 @dataclass
 class Job:
-
     id: uuid.UUID = field(metadata={"sql_type": "UUID PRIMARY KEY"})
     status: Status
     input_path: str

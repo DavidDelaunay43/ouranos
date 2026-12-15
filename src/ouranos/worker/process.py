@@ -1,4 +1,5 @@
 import argparse
+
 from . import _utils
 
 
@@ -13,7 +14,6 @@ def main():
     _utils.send_json({"type": "worker_ready", "name": worker_name})
 
     while True:
-
         if not (message := _utils.get_json()):
             # EOF on stdin: the coordinator is gone.
             break
@@ -23,5 +23,4 @@ def main():
 
 
 if __name__ == "__main__":
-
     main()
