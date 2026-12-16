@@ -20,7 +20,7 @@ def test_worker_dataclass():
         hostname=hotsname,
         status=w_model.Status.OFFLINE,
         current_job_id=None,
-        started_at=current_time
+        started_at=current_time,
     )
 
     assert worker.id == worker_id
@@ -36,13 +36,11 @@ def test_worker_process_shutdown():
     worker_name = "Greu"
     input_ = {"type": "shutdown"}
 
-    messages, returncode = _run_worker(
-        worker_name, input_=f"{json.dumps(input_)}\n"
-    )
+    messages, returncode = _run_worker(worker_name, input_=f"{json.dumps(input_)}\n")
 
     assert messages == [
         {"type": "worker_ready", "name": worker_name},
-        {"type": "worker_stopped", "name": worker_name}
+        {"type": "worker_stopped", "name": worker_name},
     ]
     assert returncode == 0
 
