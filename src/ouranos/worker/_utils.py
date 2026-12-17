@@ -8,5 +8,13 @@ def send_json(data: dict):
 
 def get_json():
     if not (line := sys.stdin.readline()):
+        return None
+    elif not isinstance(line, str) or not line.strip():
         return {}
-    return json.loads(line)
+    try:
+        data = json.loads(line)
+        if not isinstance(data, dict):
+            data = {}
+    except json.decoder.JSONDecodeError:
+        data = {}
+    return data
